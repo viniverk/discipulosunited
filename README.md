@@ -91,9 +91,11 @@ por dia, sem cartão). O Firebase continua no plano grátis.
 6. **Teste**: entre com a senha de um atleta fixo, abra **Minha página** e pague um mês. Ao voltar do Stripe, em
    segundos o mês aparece como pago.
 
-### Pix pelo Mercado Pago (recomendado)
+### Pix e cartão pelo Mercado Pago (recomendado)
 
-Se o Pix do Stripe não estiver liberado, o Pix pode sair pelo **Mercado Pago** — o cartão continua no Stripe.
+Com o Mercado Pago configurado, **Pix e cartão saem pelo Mercado Pago** e o Stripe fica só de reserva.
+O cartão abre a página segura do Mercado Pago (Checkout Pro, só cartão, à vista); a volta e o aviso usam o mesmo
+`/webhook-mp`. A taxa do cartão em **Caixa → Ajustes** deve ser a do seu plano no Mercado Pago.
 O QR code aparece dentro do app e, quando o banco confirma, o Mercado Pago avisa o servidor (`/webhook-mp`); o servidor
 **confere o pagamento direto na API do Mercado Pago** antes de marcar os meses, então um aviso falso não marca nada.
 

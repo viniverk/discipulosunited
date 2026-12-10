@@ -757,7 +757,7 @@ const firebaseConfig = {
 };
 
 const CONECTADO = firebaseConfig.apiKey !== "COLE_AQUI";
-const VERSAO = "2026-11-27c";
+const VERSAO = "2026-12-10a";
 
 /* ---------- estado ---------- */
 const estado = {
@@ -1066,7 +1066,7 @@ function perguntarIsencao(m, id){
   return motivo.trim() || "isento";
 }
 
-/* ---------- pagamento online da mensalidade (Stripe, via Cloud Functions) ---------- */
+/* ---------- pagamento online (Pix e cartão pelo Mercado Pago, via servidor no Cloudflare) ---------- */
 const MESES_A_FRENTE = 12;          // quantos meses dá para adiantar
 // meses que o atleta pode pagar: os em aberto e os próximos (a partir de quando virou mensalista)
 function mesesParaPagar(id){
@@ -1108,7 +1108,7 @@ async function irParaPagamento(tipo){
   if (!srv) return avisar("Servidor de pagamento ainda não configurado. Fale com o organizador.");
   const botoes = document.querySelectorAll("[data-pagar-tipo]");
   botoes.forEach(b => { b.disabled = true; });
-  avisar(tipo === "pix" ? "Gerando o Pix…" : "Abrindo o pagamento seguro do Stripe…");
+  avisar(tipo === "pix" ? "Gerando o Pix…" : "Abrindo o pagamento seguro do Mercado Pago…");
   try {
     const token = await fb.auth.currentUser.getIdToken();
     const resp = await fetch(srv + "/pagar", { method:"POST",
@@ -1117,7 +1117,7 @@ async function irParaPagamento(tipo){
     if (!resp.ok) throw new Error(r.erro || "Não consegui abrir o pagamento.");
     try { sessionStorage.setItem("du-pagando", JSON.stringify({ id: pagadorDaPagina(), porLink: !estado.vinculo, meses: r.meses || [], itens: r.itens || [] })); } catch(_) {}
     if (r.pix) { botoes.forEach(b => { b.disabled = false; }); mostrarPix(r); return; }   // Pix (Mercado Pago): QR aqui mesmo
-    location.href = r.url;                       // cartão: página do Stripe; ao terminar, volta para o app
+    location.href = r.url;                       // cartão: página do Mercado Pago; ao terminar, volta para o app
   } catch (e) {
     botoes.forEach(b => { b.disabled = false; });
     avisar(e?.message || "Não consegui abrir o pagamento.");
@@ -1142,7 +1142,7 @@ document.addEventListener("click", async e => {
   catch(_) { avisar("Não consegui copiar — selecione o código e copie."); }
 });
 
-// ao voltar do Stripe: avisa e confere sozinho quando o webhook marcar os meses
+// ao voltar da página do cartão: avisa e confere sozinho quando o webhook marcar os meses
 function lerVoltaDoPagamento(){
   const h = location.hash || "";
   const pp = h.match(/pagar=([^&]+)/);
@@ -1227,7 +1227,7 @@ function telaEu(){
         <button class="pag-forma" data-pagar-tipo="pix"><b>Pix</b><span id="euPix"></span><small>QR code na hora</small></button>
         <button class="pag-forma" data-pagar-tipo="card"><b>Cartão</b><span id="euCartao"></span><small>com taxa do cartão</small></button>
       </div>
-      <div class="sub" style="margin-top:10px">No Pix o QR code aparece aqui mesmo; no cartão abre a página segura do Stripe. Quando o banco confirmar, fica pago sozinho.</div>
+      <div class="sub" style="margin-top:10px">No Pix o QR code aparece aqui mesmo; no cartão abre a página segura do Mercado Pago. Quando o banco confirmar, fica pago sozinho.</div>
     </div>`;
 
   if (sit !== "fixo") { el.innerHTML = topo + pagar; atualizarTotalEu(); return; }
@@ -4691,7 +4691,7 @@ function formAjustes(){
     <div class="sub" style="margin:-4px 0 10px">Multa para o fixo que confirma e fura, e para quem sai da lista depois do prazo. Convidado que fura já paga a diária. Com justificativa, o admin isenta no fechamento da rodada. Coloque 0 para desligar.</div>
     <div class="campo"><label>Link do grupo no WhatsApp</label><input id="f_grupo" value="${escapar(c.linkGrupo||"")}" placeholder="https://chat.whatsapp.com/...">
       <div class="sub" style="margin-top:5px">Opcional. Só liga o botão "Abrir grupo" na tela da lista. Fica salvo no Firestore, não no código do site.</div></div>
-    <div class="titulo" style="margin-top:18px">Pagamento online (Stripe)</div>
+    <div class="titulo" style="margin-top:18px">Pagamento online (Mercado Pago)</div>
     <label class="check"><input type="checkbox" id="f_pagOnline" ${c.pagOnline?"checked":""}>
       <span><b>Atletas pagam a mensalidade pelo app</b>
         <span class="sub">Libera o pagamento (Pix ou cartão) na aba Minha página. Só ligue depois de publicar o servidor — veja o README.</span></span></label>
@@ -4699,7 +4699,7 @@ function formAjustes(){
       <div class="sub" style="margin-top:5px">O endereço do Worker no Cloudflare — veja o README.</div></div>
     <div class="dupla"><div class="campo"><label>Taxa do cartão (%)</label><input type="number" step="0.01" id="f_cartaoPct" value="${cfgN("cartaoPct",3.99)}"></div>
       <div class="campo"><label>Taxa fixa do cartão (R$)</label><input type="number" step="0.01" id="f_cartaoFixo" value="${cfgN("cartaoFixo",0.39)}"></div></div>
-    <div class="sub" style="margin:-4px 0 14px">Taxa padrão do Stripe para cartão nacional: 3,99% + R$ 0,39. No cartão o atleta paga a taxa; no Pix o time absorve.</div>
+    <div class="sub" style="margin:-4px 0 14px">Use a taxa de cartão do seu plano no Mercado Pago (veja em Seu negócio → Custos). No cartão o atleta paga a taxa; no Pix o time absorve.</div>
     <div class="titulo" style="margin-top:18px">Acesso dos atletas</div>
     <label class="check"><input type="checkbox" id="f_login" ${c.exigirLogin?"checked":""}>
       <span><b>Exigir senha dos atletas</b>

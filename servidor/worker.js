@@ -136,6 +136,9 @@ async function criarPagamento(req, env, appUrl) {
     currency: "brl", unit_amount: Math.round(l.valor * 100),
     product_data: { name: l.nome, description: `${grupo} — ${atleta.nome || ""}` } } } })));
   if (tipo === "pix") params["payment_method_options[pix][expires_after_seconds]"] = "3600";
+  // cartão também pelo Mercado Pago quando ele está configurado (o Stripe fica só de reserva)
+  if (tipo === "card" && env.MP_ACCESS_TOKEN)
+    return await cartaoMercadoPago(env, fs, { atletaId, meses: aPagar, itens, linhas, total, grupo, origem: new URL(req.url).origin, appUrl });
 
   const resp = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST",
     // versão fixa da API: a 2026-09-30 tirou o payment_method_types do Checkout, e é ele que separa Pix de cartão
@@ -232,6 +235,35 @@ async function pixMercadoPago(env, fs, { atletaId, nome, meses, itens, total, re
   await fs.set(`pagamentosMP/${pg.id}`, { atletaId, meses, itens: textoItens(itens), tipo: "pix", valor: total, status: pg.status || "pending", em: Date.now() });
   return { pix: true, id: String(pg.id), meses, itens: itens.map(({ jogo, tipo }) => ({ jogo, tipo })), valor: total, qr: td.qr_code_base64 || "", copiaCola: td.qr_code || "", link: td.ticket_url || "" };
 }
+/* ---------- Cartão pelo Mercado Pago (Checkout Pro) ---------- */
+// cria a página de pagamento do Mercado Pago só com cartão; o que foi cobrado fica em pagamentosMP/{registro}
+async function cartaoMercadoPago(env, fs, { atletaId, meses, itens, linhas, total, grupo, origem, appUrl }) {
+  const registro = "cc" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+  const expira = new Date(Date.now() + 60 * 60e3 - 3 * 3600e3).toISOString().replace("Z", "-03:00");   // 1 hora
+  const resp = await fetch("https://api.mercadopago.com/checkout/preferences", { method: "POST",
+    headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({
+      items: linhas.map((l, i) => ({ id: `du${i + 1}`, title: l.nome.slice(0, 250), description: grupo.slice(0, 250),
+        quantity: 1, currency_id: "BRL", unit_price: arred(l.valor) })),
+      external_reference: `du|${atletaId}|${registro}`,
+      notification_url: `${origem}/webhook-mp`,
+      back_urls: { success: appUrl + "#pago=ok", pending: appUrl + "#pago=ok", failure: appUrl + "#pago=cancelado" },
+      auto_return: "approved",
+      // só cartão (crédito ou débito), à vista: sem boleto e sem Pix (o Pix tem botão próprio)
+      payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "bank_transfer" }, { id: "atm" }], installments: 1 },
+      statement_descriptor: "DISCIPULOS",
+      expires: true, expiration_date_to: expira
+    }) });
+  const pref = await resp.json().catch(() => ({}));
+  if (!resp.ok || !pref.init_point) {
+    console.error("Mercado Pago recusou (cartão):", JSON.stringify(pref));
+    throw new Erro("O Mercado Pago não aceitou a cobrança: " + (pref.message || pref.error || resp.status), 502);
+  }
+  await fs.set(`pagamentosMP/${registro}`, { atletaId, meses, itens: textoItens(itens), tipo: "card", valor: total,
+    status: "aberto", preferencia: pref.id, em: Date.now() });
+  return { url: pref.init_point, meses, itens: itens.map(({ jogo, tipo }) => ({ jogo, tipo })), valor: total };
+}
+
 // o Mercado Pago exige um e-mail do pagador; usamos um endereço fixo por atleta (não recebe nada)
 const emailPagador = id => String(id).normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toLowerCase().slice(0, 40) + "@pagamentos.discipulosunited.com.br";
 
@@ -250,19 +282,23 @@ async function webhookMP(req, env) {
   const ref = String(pg.external_reference || "").split("|");
   const nosso = (ref[0] === "mensalidade" && ref[1] && ref[2]) || (ref[0] === "du" && ref[1]);
   if (!nosso) return new Response("ok");
-  if (pg.status !== "approved") { await fs.set(`pagamentosMP/${id}`, { status: pg.status || "?" }, true); return new Response("ok"); }
+  // Pix: o registro tem o id do pagamento; cartão (Checkout Pro): o id do registro vem na referência
+  const caminho = ref[0] === "du" && /^cc[a-f0-9]{20}$/.test(ref[2] || "") ? `pagamentosMP/${ref[2]}` : `pagamentosMP/${id}`;
+  if (pg.status !== "approved") { await fs.set(caminho, { status: pg.status || "?", pagamento: id }, true); return new Response("ok"); }
   // o que foi pago: o registro feito na criação (formato novo) ou a própria referência (cobranças antigas)
-  const reg = ref[0] === "du" ? await fs.get(`pagamentosMP/${id}`) : null;
+  const reg = ref[0] === "du" ? await fs.get(caminho) : null;
   if (ref[0] === "du" && (!reg || reg.atletaId !== ref[1])) { console.error("Pagamento MP sem registro", id); return new Response("sem registro", { status: 500 }); }
+  if (reg && reg.valor && Number(pg.transaction_amount || 0) + 0.01 < Number(reg.valor)) {
+    console.error("Pagamento MP com valor menor que o cobrado", id, pg.transaction_amount, reg.valor); return new Response("ok (valor menor)"); }
   const meses = ref[0] === "du" ? (reg.meses || []) : ref[2].split(",").filter(Boolean);
   const itens = ref[0] === "du" ? lerItens(reg.itens) : [];
   // cada pagamento aprovado é processado uma vez só
   if (!(await fs.criarSeNaoExiste(`eventosMP/${id}`, { em: Date.now() }))) return new Response("ok (repetido)");
   try {
-    const online = { pagamento: `mp_${id}`, forma: "pix" };
+    const online = { pagamento: `mp_${id}`, forma: reg && reg.tipo === "card" ? "card" : "pix" };
     if (meses.length) await marcarMeses(fs, ref[1], meses, online);
     await marcarItens(fs, ref[1], itens, online);
-    await fs.set(`pagamentosMP/${id}`, { status: "pago", pagoEm: Date.now() }, true);
+    await fs.set(caminho, { status: "pago", pagoEm: Date.now(), pagamento: id }, true);
   } catch (e) {
     await fs.apagar(`eventosMP/${id}`).catch(() => {});
     throw e;
