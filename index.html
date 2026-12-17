@@ -757,7 +757,7 @@ const firebaseConfig = {
 };
 
 const CONECTADO = firebaseConfig.apiKey !== "COLE_AQUI";
-const VERSAO = "2026-12-10a";
+const VERSAO = "2026-12-17a";
 
 /* ---------- estado ---------- */
 const estado = {
@@ -3133,17 +3133,27 @@ const minhaRodadaQuiz = (sem, atleta) => {
   const daSemana = estado.quizRodadas.filter(r => r.de === atleta && (r.id === idRodadaQuiz(sem, atleta) || semanaDaRodada(r) === sem));
   return daSemana.find(r => r.fim) || daSemana.find(r => r.id === idRodadaQuiz(sem, atleta)) || daSemana[0];
 };
-// número da rodada, contando a partir da 1ª (21/10/2026), uma por semana
+/* ---------- temporada do quiz: o admin define o início e o fim (data ou número de rodadas) ---------- */
+const semanaDeData = iso => { const [a,m,d] = String(iso||"").split("-").map(Number); return a ? semanaQuiz(new Date(a, m-1, d)) : ""; };
+const quizTemp = () => estado.config.quizTemp || {};
+const quizInicio = () => semanaDeData(quizTemp().inicio) || QUIZ_1A_RODADA;          // semana da 1ª rodada
+const quizFim = () => semanaDeData(quizTemp().fim) || "";                            // semana da última rodada ("" = sem fim)
+const nomeTemporada = () => (quizTemp().nome || "").trim() || temporadaDe(quizInicio());
+const naTemporada = sem => !!sem && sem >= quizInicio() && (!quizFim() || sem <= quizFim());
+const quizEncerrado = () => !!quizFim() && semanaQuiz() > quizFim();
+const quizAntesDoInicio = () => semanaQuiz() < quizInicio();
+const totalRodadasQuiz = () => quizFim() ? numeroRodada(quizFim()) : 0;
+// número da rodada, contando a partir da 1ª rodada da temporada, uma por semana
 function numeroRodada(sem){
   const dia = x => { const [a,m,d] = x.split("-").map(Number); return Date.UTC(a, m-1, d); };
-  return Math.max(1, Math.round((dia(sem) - dia(QUIZ_1A_RODADA)) / (7*86400000)) + 1);
+  return Math.max(1, Math.round((dia(sem) - dia(quizInicio())) / (7*86400000)) + 1);
 }
 const nomeRodada = sem => `${numeroRodada(sem)}ª Rodada`;
 const pontosDaResposta = (certa, ms) => certa ? 10 + Math.max(0, Math.round(5 * (1 - ms / (QUIZ_SEG*1000)))) : 0;
 
-function rankingQuiz(temp){
+function rankingQuiz(){
   const por = {}, melhor = {};
-  estado.quizRodadas.filter(r => r.de && semanaDaRodada(r).slice(0,4) === temp).forEach(r => {
+  estado.quizRodadas.filter(r => r.de && naTemporada(semanaDaRodada(r))).forEach(r => {
     const k = r.de + "|" + semanaDaRodada(r);
     if (!melhor[k] || (Number(r.pontos)||0) > (Number(melhor[k].pontos)||0)) melhor[k] = r;
   });
@@ -3170,12 +3180,13 @@ const quizAo = { rodada:null, inicio:0, timer:null, resposta:null };
 
 // rodadas já encerradas da temporada atual (da 1ª até a semana passada)
 function semanasPassadasQuiz(){
-  const atual = semanaQuiz(), temp = temporadaDe(atual), lista = [];
-  const [a,m,d] = QUIZ_1A_RODADA.split("-").map(Number);
-  for (let k = 0; k < 60; k++) {
+  if (quizEncerrado()) return [];                       // temporada fechada: ranking final, sem rodadas atrasadas
+  const atual = semanaQuiz(), lista = [];
+  const [a,m,d] = quizInicio().split("-").map(Number);
+  for (let k = 0; k < 120; k++) {
     const w = semanaQuiz(new Date(a, m-1, d + 7*k));
     if (w >= atual) break;
-    if (temporadaDe(w) === temp) lista.push(w);
+    if (naTemporada(w)) lista.push(w);
   }
   return lista;
 }
@@ -3185,6 +3196,7 @@ async function comecarQuiz(semEscolhida){
   const quem = avaliadorQuiz(); if (!quem) return fb ? formEntrar() : avisar("Escolha seu nome lá em cima primeiro.");
   const atual = semanaQuiz();
   const sem = semEscolhida && semanasPassadasQuiz().includes(semEscolhida) ? semEscolhida : atual;
+  if (!naTemporada(sem)) return avisar(quizEncerrado() ? `A temporada ${nomeTemporada()} já terminou.` : `A temporada começa em ${dataCurta(quizInicio())}.`);
   let r = minhaRodadaQuiz(sem, quem);
   if (r && r.fim) return avisar(sem === atual ? "Você já jogou a rodada desta semana." : `Você já jogou a ${nomeRodada(sem)}.`);
   if (!r) {
@@ -3260,7 +3272,7 @@ const avaliadorQuiz = () => estado.vinculo || (!fb ? estado.eu : null);
 function textoQuiz(){
   const quem = avaliadorQuiz(); const r = quem && minhaRodadaQuiz(semanaQuiz(), quem);
   if (!r) return "";
-  const pos = rankingQuiz(r.temporada).findIndex(x => x.id === quem) + 1;
+  const pos = rankingQuiz().findIndex(x => x.id === quem) + 1;
   return [`*📖⚽ QUIZ ${nomeGrupo()}*`, `${nomeRodada(semanaDaRodada(r))} · ${rotuloSemana(semanaDaRodada(r))}`, "",
     `Fiz *${r.pontos} pontos* e acertei *${r.acertos} de ${(r.perguntas||[]).length}*.`,
     pos ? `Estou em ${pos}º no ranking de ${r.temporada}.` : "", "", "E você? Bora jogar! 🙌",
@@ -3269,6 +3281,13 @@ function textoQuiz(){
 
 function cartaoRodadaQuiz(){
   const quem = avaliadorQuiz(), sem = semanaQuiz();
+  if (quizEncerrado()) { const campeao = rankingQuiz()[0];
+    return `<div class="cartao"><div class="titulo">🏁 Temporada ${escapar(nomeTemporada())} encerrada</div>
+      <div class="sub">Foram ${plural(totalRodadasQuiz(),"rodada","rodadas")}, de ${dataCurta(quizInicio())} a ${dataCurta(fimDaSemana(quizFim()))}.
+        ${campeao ? `Parabéns, <b>${escapar(nomeDe(campeao.id))}</b>, campeão com ${campeao.pontos} pontos! 🏆` : ""}</div>
+      <div class="sub" style="margin-top:8px">Aguarde a próxima temporada.</div></div>`; }
+  if (quizAntesDoInicio()) return `<div class="cartao"><div class="titulo">⏳ Temporada ${escapar(nomeTemporada())}</div>
+      <div class="sub">A 1ª rodada abre na quarta-feira, ${dataCurta(quizInicio())}${quizFim() ? `, e são ${plural(totalRodadasQuiz(),"rodada","rodadas")}` : ""}.</div></div>`;
   const cab = `<div class="titulo">${nomeRodada(sem)} · ${rotuloSemana(sem)}</div>`;
   if (!quem) return `<div class="cartao">${cab}
     <div class="sub" style="margin-bottom:10px">10 perguntas (7 de Bíblia e 3 de futebol), ${QUIZ_SEG} segundos cada. Uma rodada por semana.</div>
@@ -3320,19 +3339,20 @@ function podioHTML(lista, pontos){
 }
 
 function cartaoRankingQuiz(){
-  const temp = temporadaDe(semanaQuiz());
-  const lista = rankingQuiz(temp), quem = avaliadorQuiz();
-  const anterior = rankingQuiz(String(Number(temp)-1))[0];
+  const temp = nomeTemporada();
+  const lista = rankingQuiz(), quem = avaliadorQuiz();
+  const anterior = (estado.config.quizCampeoes || []).slice(-1)[0];
   const medalha = i => ["🥇","🥈","🥉"][i] || `${i+1}º`;
   const premio = i => i === 0 ? `<span class="quiz-premio">🏆 troféu</span>` : i < 3 ? `<span class="quiz-premio">🎁 prêmio surpresa</span>` : "";
   return `<div class="cartao">
-    <div class="titulo">Ranking da temporada ${temp}</div>
+    <div class="titulo">Ranking da temporada ${escapar(temp)}${quizEncerrado() ? " · final" : ""}</div>
     <div class="quiz-premios">
       <div><b>🏆</b><span><b>1º lugar</b>troféu do campeão</span></div>
       <div><b>🎁</b><span><b>2º e 3º</b>prêmios surpresa</span></div>
     </div>
-    <div class="sub" style="margin:-2px 0 10px">Os prêmios são entregues no fim da temporada, a soma de todas as semanas de ${temp}.</div>
-    ${anterior ? `<div class="aviso" style="margin-bottom:8px">🏆 Campeão de ${Number(temp)-1}: <b>${escapar(nomeDe(anterior.id))}</b> · ${anterior.pontos} pts</div>` : ""}
+    <div class="sub" style="margin:-2px 0 10px">Os prêmios são entregues no fim da temporada: a soma de todas as rodadas,
+      ${quizFim() ? `de ${dataCurta(quizInicio())} a ${dataCurta(fimDaSemana(quizFim()))} (${plural(totalRodadasQuiz(),"rodada","rodadas")})` : `a partir de ${dataCurta(quizInicio())}`}.</div>
+    ${anterior ? `<div class="aviso" style="margin-bottom:8px">🏆 Campeão da temporada ${escapar(anterior.temporada)}: <b>${escapar(nomeDe(anterior.id))}</b> · ${anterior.pontos} pts</div>` : ""}
     ${estado.quizErro ? `<div class="aviso grave">O banco não deixou ler o ranking. Confira as regras do Firestore (coleção <b>quizRodadas</b>).</div>` : ""}
     ${podioHTML(lista, x => x.pontos)}
     ${lista.length ? lista.map((x,i) => i < 3 ? "" : `<div class="item ${x.id===quem?"quiz-eu":""}">
@@ -3347,15 +3367,53 @@ function cartaoRankingQuiz(){
 }
 
 function textoRankingQuiz(){
-  const temp = temporadaDe(semanaQuiz()), lista = rankingQuiz(temp);
+  const temp = nomeTemporada(), lista = rankingQuiz();
   const medalha = i => ["🥇","🥈","🥉"][i] || `${i+1}º`;
-  const L = [`*📖⚽ QUIZ ${nomeGrupo()} — RANKING ${temp}*`, `Atualizado na ${nomeRodada(semanaQuiz())} (${rotuloSemana(semanaQuiz())})`, "",
+  const L = [`*📖⚽ QUIZ ${nomeGrupo()} — RANKING ${temp}${quizEncerrado() ? " (FINAL)" : ""}*`,
+    quizEncerrado() ? `Temporada encerrada · ${plural(totalRodadasQuiz(),"rodada","rodadas")}` : `Atualizado na ${nomeRodada(semanaQuiz())} (${rotuloSemana(semanaQuiz())})`, "",
     "🏆 1º lugar: *troféu do campeão*", "🎁 2º e 3º: *prêmios surpresa*", ""];
   lista.slice(0, 15).forEach((x, i) => L.push(`${medalha(i)} ${nomeDe(x.id)} — *${x.pontos} pts*${i === 0 ? " 🏆" : i < 3 ? " 🎁" : ""}`));
   if (lista.length > 15) L.push(`… e mais ${lista.length - 15}`);
-  L.push("", "Rodada nova toda quarta-feira. Bora jogar! 🙌");
+  L.push("", quizEncerrado() ? "Obrigado a todos que jogaram! 🙌" : "Rodada nova toda quarta-feira. Bora jogar! 🙌");
   if (/^https?:/.test(location.href)) L.push(location.href.split("#")[0]);
   return L.join("\n");
+}
+
+function cartaoTemporadaAdmin(){
+  const t = quizTemp(), modo = t.rodadas ? "rodadas" : t.fim ? "data" : "aberta";
+  return `<div class="cartao"><div class="titulo">🔒 Temporada do quiz</div>
+    <div class="sub" style="margin-bottom:10px">Agora: <b>${escapar(nomeTemporada())}</b>, desde ${dataCurta(quizInicio())}
+      ${quizFim() ? ` até ${dataCurta(fimDaSemana(quizFim()))} (${plural(totalRodadasQuiz(),"rodada","rodadas")})` : " · sem data para acabar"}${quizEncerrado() ? " · <b>encerrada</b>" : ""}.</div>
+    <div class="campo"><label>Nome da temporada</label><input id="qt_nome" value="${escapar(t.nome || nomeTemporada())}" placeholder="Ex.: 2027"></div>
+    <div class="campo"><label>Início (a rodada abre na quarta-feira dessa semana)</label><input type="date" id="qt_inicio" value="${escapar(t.inicio || quizInicio())}"></div>
+    <div class="campo"><label>Como termina</label><select id="qt_modo">
+      <option value="aberta" ${modo==="aberta"?"selected":""}>Sem data para acabar</option>
+      <option value="data" ${modo==="data"?"selected":""}>Numa data</option>
+      <option value="rodadas" ${modo==="rodadas"?"selected":""}>Depois de um número de rodadas</option></select></div>
+    <div class="dupla"><div class="campo"><label>Data do fim</label><input type="date" id="qt_fim" value="${escapar(t.fim || "")}"></div>
+      <div class="campo"><label>Nº de rodadas</label><input type="number" min="1" max="60" id="qt_rodadas" value="${t.rodadas || totalRodadasQuiz() || ""}"></div></div>
+    <div class="sub" style="margin:-4px 0 10px">Só contam no ranking as rodadas entre o início e o fim. Ao mudar o início para uma temporada nova, o campeão da anterior fica guardado.</div>
+    <button class="btn-main" style="width:100%" data-acao="quiz-temporada">💾 Salvar temporada</button></div>`;
+}
+async function salvarTemporadaQuiz(){
+  const nome = document.getElementById("qt_nome").value.trim();
+  const inicio = document.getElementById("qt_inicio").value, modo = document.getElementById("qt_modo").value;
+  if (!inicio) return avisar("Escolha a data de início.");
+  let fim = "", rodadas = null;
+  if (modo === "data") { fim = document.getElementById("qt_fim").value; if (!fim) return avisar("Escolha a data do fim.");
+    if (semanaDeData(fim) < semanaDeData(inicio)) return avisar("O fim precisa ser depois do início."); }
+  if (modo === "rodadas") { rodadas = Math.round(Number(document.getElementById("qt_rodadas").value));
+    if (!(rodadas >= 1 && rodadas <= 60)) return avisar("Coloque de 1 a 60 rodadas.");
+    const [a,m,d] = semanaDeData(inicio).split("-").map(Number), f = new Date(a, m-1, d + 7*(rodadas-1));
+    fim = `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,"0")}-${String(f.getDate()).padStart(2,"0")}`; }
+  const novo = { nome: nome || temporadaDe(semanaDeData(inicio)), inicio, fim, rodadas };
+  const dados = { quizTemp: novo };
+  // temporada nova (início mudou): guarda o campeão da que acabou
+  if (semanaDeData(inicio) !== quizInicio()) { const c = rankingQuiz()[0];
+    if (c) dados.quizCampeoes = [...(estado.config.quizCampeoes || []), { temporada: nomeTemporada(), id: c.id, pontos: c.pontos }]; }
+  if (dados.quizCampeoes && !confirm(`Começar a temporada "${novo.nome}"? O ranking de "${nomeTemporada()}" fecha, e ${nomeDe(dados.quizCampeoes.slice(-1)[0].id)} fica guardado como campeão.`)) return;
+  await gravarConfig(dados);
+  desenhar(); avisar("Temporada do quiz salva.");
 }
 
 function cartaoPerguntasAdmin(){
@@ -3403,7 +3461,7 @@ function telaQuiz(){
   el.innerHTML = `<div class="quiz-capa"><div class="quiz-capa-ico">📖⚽</div>
       <b>Quiz ${escapar((estado.config.nomeGrupo || "Discípulos United").trim())}</b>
       <span>Bíblia e futebol, uma rodada por semana</span></div>`
-    + cartaoRodadaQuiz() + cartaoRodadasPerdidasQuiz() + cartaoRankingQuiz() + (estado.admin ? cartaoPerguntasAdmin() : "");
+    + cartaoRodadaQuiz() + cartaoRodadasPerdidasQuiz() + cartaoRankingQuiz() + (estado.admin ? cartaoTemporadaAdmin() + cartaoPerguntasAdmin() : "");
 }
 
 /* ============================================================
@@ -5051,6 +5109,7 @@ document.body.addEventListener("click", async e => {
   else if (d.qgResultado) formResultadoQG(d.qgResultado);
   else if (d.qgApagarJogo) { if (confirm("Apagar este jogo e os palpites dele?")) { await apagar("qgJogos", d.qgApagarJogo); desenhar(); } }
   else if (d.acao === "qg-compartilhar") await compartilharTexto(textoRankingQG());
+  else if (d.acao === "quiz-temporada") { if (estado.admin) await salvarTemporadaQuiz(); }
   else if (d.acao === "quiz-resetar") {
     if (!estado.admin) return;
     const sem = semanaQuiz(), daSemana = estado.quizRodadas.filter(r => semanaDaRodada(r) === sem);
