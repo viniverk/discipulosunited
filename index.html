@@ -751,7 +751,7 @@ const firebaseConfig = {
 };
 
 const CONECTADO = firebaseConfig.apiKey !== "COLE_AQUI";
-const VERSAO = "2026-12-21a";
+const VERSAO = "2026-12-21b";
 
 /* ---------- estado ---------- */
 const estado = {
@@ -3130,6 +3130,116 @@ const QUIZ_GERAIS = [
   ["g",2,"Qual é o menor estado do Brasil em área?",["Sergipe","Alagoas","Espírito Santo","Rio de Janeiro"],""],
   ["g",2,"Qual é o maior estado do Brasil em área?",["Amazonas","Pará","Mato Grosso","Minas Gerais"],""]
 ].map(([t,n,p,o,r], i) => ({ id:"g"+String(i+1).padStart(3,"0"), t, n, p, o, r, banco:true }));
+
+// perguntas novas para a 2ª temporada em diante (nenhuma delas saiu na 1ª temporada)
+const QUIZ_EXTRA = [
+  ["b",1,"Quem foi a esposa de Isaque?",["Rebeca","Raquel","Lia","Sara"],"Gênesis 24"],
+  ["b",2,"Qual esposa de Jacó foi a mãe de José?",["Raquel","Lia","Rebeca","Diná"],"Gênesis 30:22-24"],
+  ["b",3,"Por quantos anos, ao todo, Jacó trabalhou para Labão por causa de Raquel?",["14","7","10","20"],"Gênesis 29:18-30"],
+  ["b",2,"Quem era o pai de Davi?",["Jessé","Obede","Boaz","Saul"],"1 Samuel 16:1"],
+  ["b",2,"Qual profeta ungiu Davi como rei?",["Samuel","Natã","Elias","Gade"],"1 Samuel 16:13"],
+  ["b",3,"Qual profeta repreendeu Davi pelo pecado com Bate-Seba?",["Natã","Samuel","Gade","Elias"],"2 Samuel 12"],
+  ["b",2,"Quem foi a mãe de Salomão?",["Bate-Seba","Mical","Abigail","Ana"],"2 Samuel 12:24"],
+  ["b",2,"Qual rainha visitou Salomão para provar a sabedoria dele?",["Rainha de Sabá","Ester","Jezabel","Vasti"],"1 Reis 10"],
+  ["b",2,"Qual rainha perseguiu o profeta Elias?",["Jezabel","Atalia","Ester","Vasti"],"1 Reis 19:1-2"],
+  ["b",2,"Que aves levavam comida a Elias junto ao ribeiro de Querite?",["Corvos","Pombas","Águias","Pardais"],"1 Reis 17:6"],
+  ["b",2,"Qual comandante sírio foi curado da lepra no rio Jordão?",["Naamã","Ben-Hadade","Hazael","Golias"],"2 Reis 5"],
+  ["b",2,"Quantas vezes Naamã mergulhou no Jordão?",["7","3","10","12"],"2 Reis 5:14"],
+  ["b",2,"Qual juíza de Israel atendia o povo debaixo de uma palmeira?",["Débora","Jael","Rute","Miriã"],"Juízes 4:4-5"],
+  ["b",2,"Quem era a irmã de Moisés e Arão?",["Miriã","Débora","Zípora","Joquebede"],"Números 26:59"],
+  ["b",2,"Como se chamava a esposa de Moisés?",["Zípora","Miriã","Raabe","Rute"],"Êxodo 2:21"],
+  ["b",3,"Em qual monte Moisés viu a sarça que ardia sem se consumir?",["Horebe","Carmelo","Monte das Oliveiras","Nebo"],"Êxodo 3:1-2"],
+  ["b",2,"Qual mulher escondeu os espias de Israel em Jericó?",["Raabe","Rute","Débora","Dalila"],"Josué 2"],
+  ["b",1,"Quem era a sogra de Rute?",["Noemi","Orfa","Ana","Isabel"],"Rute 1"],
+  ["b",3,"Rute foi bisavó de qual rei?",["Davi","Salomão","Saul","Josias"],"Rute 4:17"],
+  ["b",2,"Qual profeta disse a Deus: \"Não sei falar, porque sou uma criança\"?",["Jeremias","Samuel","Daniel","Isaías"],"Jeremias 1:6"],
+  ["b",2,"Qual profeta respondeu: \"Eis-me aqui, envia-me a mim\"?",["Isaías","Jeremias","Ezequiel","Amós"],"Isaías 6:8"],
+  ["b",3,"Qual profeta era boiadeiro e colhedor de sicômoros?",["Amós","Oseias","Miqueias","Joel"],"Amós 7:14"],
+  ["b",3,"Qual profeta anunciou que o Messias nasceria em Belém?",["Miqueias","Isaías","Malaquias","Zacarias"],"Miqueias 5:2"],
+  ["b",2,"Qual é o último livro do Antigo Testamento?",["Malaquias","Zacarias","Ageu","Daniel"],""],
+  ["b",1,"Qual é o primeiro livro do Novo Testamento?",["Mateus","Marcos","Lucas","João"],""],
+  ["b",3,"Qual livro do Antigo Testamento tem só um capítulo?",["Obadias","Ageu","Jonas","Naum"],""],
+  ["b",3,"Quantos capítulos tem o livro de Gênesis?",["50","40","36","66"],""],
+  ["b",1,"Qual livro conta a saída do povo de Israel do Egito?",["Êxodo","Levítico","Números","Juízes"],""],
+  ["b",1,"Onde está escrito \"Porque Deus amou o mundo de tal maneira...\"?",["João 3:16","Romanos 8:28","Salmo 23:1","Mateus 5:3"],""],
+  ["b",1,"Como começa o Salmo 23?",["O Senhor é o meu pastor","Bem-aventurado o homem","Deus é o nosso refúgio","Louvai ao Senhor"],"Salmo 23:1"],
+  ["b",2,"Quem disse: \"Eu e a minha casa serviremos ao Senhor\"?",["Josué","Moisés","Davi","Calebe"],"Josué 24:15"],
+  ["b",2,"Qual espia, junto com Josué, trouxe um bom relatório da terra prometida?",["Calebe","Arão","Gideão","Fineias"],"Números 14:6-9"],
+  ["b",3,"Qual rei recebeu de Deus mais 15 anos de vida?",["Ezequias","Josias","Davi","Acabe"],"2 Reis 20:6"],
+  ["b",3,"Qual rei começou a reinar com 8 anos e fez uma grande reforma?",["Josias","Joás","Ezequias","Uzias"],"2 Reis 22:1"],
+  ["b",1,"Quem foi o primeiro filho de Adão e Eva?",["Caim","Abel","Sete","Enoque"],"Gênesis 4:1"],
+  ["b",2,"Que filho Adão e Eva tiveram depois da morte de Abel?",["Sete","Enoque","Noé","Cam"],"Gênesis 4:25"],
+  ["b",2,"Quantos filhos tinha Noé?",["3","2","4","12"],"Sem, Cam e Jafé"],
+  ["b",3,"Sobre quais montes a arca de Noé repousou?",["Ararate","Sinai","Carmelo","Sião"],"Gênesis 8:4"],
+  ["b",3,"Qual discípulo era chamado de Zelote?",["Simão","Tadeu","Bartolomeu","Filipe"],"Lucas 6:15"],
+  ["b",2,"Qual discípulo levou Natanael até Jesus?",["Filipe","André","Pedro","João"],"João 1:45"],
+  ["b",2,"Qual fariseu foi conversar com Jesus de noite?",["Nicodemos","Gamaliel","José de Arimateia","Caifás"],"João 3"],
+  ["b",2,"Quem cedeu o túmulo onde Jesus foi sepultado?",["José de Arimateia","Nicodemos","Lázaro","Zaqueu"],"Mateus 27:57-60"],
+  ["b",3,"Quem era o sumo sacerdote no julgamento de Jesus?",["Caifás","Eli","Arão","Zacarias"],"Mateus 26:57"],
+  ["b",2,"Em que cidade os discípulos foram chamados de cristãos pela primeira vez?",["Antioquia","Jerusalém","Roma","Éfeso"],"Atos 11:26"],
+  ["b",2,"Quem batizou o eunuco etíope no caminho de Gaza?",["Filipe","Pedro","Paulo","Barnabé"],"Atos 8"],
+  ["b",2,"Qual centurião romano recebeu Pedro em casa e creu?",["Cornélio","Júlio","Cláudio Lísias","Félix"],"Atos 10"],
+  ["b",3,"Qual jovem caiu de uma janela enquanto Paulo pregava?",["Êutico","Timóteo","Tito","Marcos"],"Atos 20:9"],
+  ["b",2,"Em qual ilha Paulo naufragou e foi picado por uma víbora?",["Malta","Chipre","Creta","Patmos"],"Atos 28"],
+  ["b",2,"Qual casal fazia tendas junto com Paulo?",["Áquila e Priscila","Ananias e Safira","Zacarias e Isabel","Boaz e Rute"],"Atos 18:2-3"],
+  ["b",1,"Quem era a mãe de João Batista?",["Isabel","Maria","Ana","Marta"],"Lucas 1"],
+  ["b",3,"Qual profetisa idosa viu o menino Jesus no templo?",["Ana","Isabel","Débora","Miriã"],"Lucas 2:36-38"],
+  ["b",2,"Qual homem idoso tomou o menino Jesus nos braços no templo?",["Simeão","Zacarias","Anás","Eli"],"Lucas 2:25-28"],
+  ["b",1,"Em que cidade Jesus foi criado?",["Nazaré","Belém","Cafarnaum","Jerusalém"],"Lucas 2:39-40"],
+  ["b",2,"Quantos leprosos Jesus curou, dos quais só um voltou para agradecer?",["10","7","12","3"],"Lucas 17:11-19"],
+  ["b",2,"Qual cego Jesus curou na saída de Jericó?",["Bartimeu","Lázaro","Zaqueu","Malco"],"Marcos 10:46-52"],
+  ["b",3,"Qual servo do sumo sacerdote teve a orelha cortada por Pedro?",["Malco","Bartimeu","Onésimo","Cornélio"],"João 18:10"],
+  ["b",3,"A quem Paulo escreveu pedindo que recebesse de volta o escravo Onésimo?",["Filemom","Timóteo","Tito","Gaio"],"Carta a Filemom"],
+  ["b",2,"Qual capítulo é conhecido como o capítulo do amor?",["1 Coríntios 13","João 3","Romanos 12","Salmo 91"],""],
+  ["b",2,"Qual capítulo de Hebreus é chamado de \"galeria da fé\"?",["Hebreus 11","Hebreus 1","Hebreus 12","Hebreus 4"],""],
+  ["f",2,"Em que ano o Brasil ganhou sua primeira Copa do Mundo?",["1958","1962","1970","1950"],"Na Suécia"],
+  ["f",2,"Em que país foi a Copa de 1958?",["Suécia","Chile","México","Inglaterra"],""],
+  ["f",3,"Quem o Brasil venceu na final de 1958?",["Suécia","Tchecoslováquia","Itália","Alemanha"],"5 a 2"],
+  ["f",2,"Em que país foi a Copa de 1962, o bi do Brasil?",["Chile","Suécia","Inglaterra","México"],""],
+  ["f",2,"Em que país foi a Copa de 1970, o tri do Brasil?",["México","Alemanha","Argentina","Itália"],""],
+  ["f",2,"Quem o Brasil venceu na final de 1970?",["Itália","Alemanha","Uruguai","Holanda"],"4 a 1"],
+  ["f",1,"Em que país foi a Copa de 1994?",["Estados Unidos","França","Itália","México"],""],
+  ["f",3,"Quem perdeu o último pênalti da Itália na final de 1994?",["Roberto Baggio","Paolo Maldini","Franco Baresi","Daniele Massaro"],""],
+  ["f",2,"Em qual Copa Ronaldo fez os dois gols da final?",["2002","1998","2006","1994"],"2 a 0 na Alemanha"],
+  ["f",1,"Qual seleção ganhou a Copa de 2018?",["França","Croácia","Bélgica","Brasil"],""],
+  ["f",1,"Em que país foi a Copa de 2018?",["Rússia","Catar","Brasil","Alemanha"],""],
+  ["f",1,"Qual seleção ganhou a Copa de 2014?",["Alemanha","Argentina","Holanda","Brasil"],"1 a 0 na Argentina, no Maracanã"],
+  ["f",2,"Qual seleção ganhou a Copa de 2006?",["Itália","França","Alemanha","Portugal"],"Nos pênaltis, contra a França"],
+  ["f",2,"Qual técnico comandou o Brasil no penta, em 2002?",["Luiz Felipe Scolari","Carlos Alberto Parreira","Zagallo","Tite"],""],
+  ["f",2,"Qual técnico comandou o Brasil no tetra, em 1994?",["Carlos Alberto Parreira","Zagallo","Telê Santana","Luiz Felipe Scolari"],""],
+  ["f",2,"Quem foi o capitão do Brasil no penta de 2002?",["Cafu","Ronaldo","Roberto Carlos","Rivaldo"],""],
+  ["f",2,"Quem foi o capitão do Brasil no tetra de 1994?",["Dunga","Romário","Bebeto","Taffarel"],""],
+  ["f",1,"Quem é chamado de Rei do Futebol?",["Pelé","Maradona","Garrincha","Zico"],""],
+  ["f",1,"Qual jogador ficou conhecido como Fenômeno?",["Ronaldo","Romário","Rivaldo","Adriano"],""],
+  ["f",2,"Qual craque era chamado de Anjo de Pernas Tortas?",["Garrincha","Pelé","Didi","Vavá"],""],
+  ["f",1,"Em qual clube Pelé jogou a maior parte da carreira?",["Santos","Corinthians","São Paulo","Vasco"],""],
+  ["f",1,"Qual clube é conhecido como Tricolor Paulista?",["São Paulo","Fluminense","Grêmio","Bahia"],""],
+  ["f",2,"Qual clube é chamado de Imortal Tricolor?",["Grêmio","Fluminense","São Paulo","Bahia"],""],
+  ["f",1,"Qual clube é chamado de Fogão?",["Botafogo","Vasco","Fluminense","Bangu"],""],
+  ["f",1,"Qual clube é conhecido como Colorado?",["Internacional","Grêmio","Atlético-MG","Bahia"],""],
+  ["f",2,"Qual clube catarinense manda seus jogos na Ressacada?",["Avaí","Figueirense","Joinville","Criciúma"],"Em Florianópolis"],
+  ["f",1,"Em qual estádio o Joinville Esporte Clube manda seus jogos?",["Arena Joinville","Ressacada","Orlando Scarpelli","Heriberto Hülse"],""],
+  ["f",3,"Qual clube catarinense ganhou a Copa do Brasil de 1991?",["Criciúma","Avaí","Figueirense","Joinville"],""],
+  ["f",2,"Qual clube brasileiro venceu o Liverpool no Mundial de 2005?",["São Paulo","Internacional","Corinthians","Santos"],"1 a 0, no Japão"],
+  ["f",2,"Qual clube brasileiro venceu o Barcelona no Mundial de 2006?",["Internacional","São Paulo","Corinthians","Grêmio"],"1 a 0, no Japão"],
+  ["f",1,"O que é o VAR no futebol?",["Árbitro assistente de vídeo","Placar eletrônico","Cronômetro oficial","Sorteio do campo"],""],
+  ["f",2,"Quantas Copas do Mundo a Alemanha já ganhou?",["4","3","5","2"],"1954, 1974, 1990 e 2014"],
+  ["f",2,"Quantas Copas do Mundo a Argentina já ganhou?",["3","2","4","1"],"1978, 1986 e 2022"],
+  ["g",1,"Quantos planetas tem o Sistema Solar?",["8","9","7","10"],""],
+  ["g",2,"Qual é o menor planeta do Sistema Solar?",["Mercúrio","Marte","Plutão","Vênus"],"Plutão não é mais considerado planeta"],
+  ["g",1,"Qual é o maior país do mundo em área?",["Rússia","Canadá","China","Brasil"],""],
+  ["g",1,"Qual é a capital de Portugal?",["Lisboa","Porto","Madri","Coimbra"],""],
+  ["g",1,"Qual é a capital do Japão?",["Tóquio","Pequim","Seul","Osaka"],""],
+  ["g",1,"Quantos centímetros tem um metro?",["100","10","1000","50"],""],
+  ["g",2,"Quantos minutos tem um dia?",["1.440","1.200","2.400","720"],""],
+  ["g",1,"Qual instrumento mede a temperatura?",["Termômetro","Barômetro","Balança","Bússola"],""],
+  ["g",1,"Para que serve a bússola?",["Indicar o norte","Medir a temperatura","Medir a altura","Marcar as horas"],""],
+  ["g",2,"Quem chegou à América em 1492?",["Cristóvão Colombo","Pedro Álvares Cabral","Vasco da Gama","Fernão de Magalhães"],""],
+  ["g",2,"Quem pintou A Noite Estrelada?",["Van Gogh","Monet","Picasso","Leonardo da Vinci"],""],
+  ["g",3,"Qual é a língua com mais falantes nativos no mundo?",["Mandarim","Inglês","Espanhol","Hindi"],""],
+  ["g",2,"Qual é o símbolo químico do ouro?",["Au","Ag","Fe","Or"],""],
+  ["g",2,"Qual vitamina o corpo produz com a luz do sol?",["Vitamina D","Vitamina A","Vitamina C","Vitamina B12"],""]
+].map(([t,n,p,o,r], i) => ({ id:"x"+String(i+1).padStart(3,"0"), t, n, p, o, r, banco:true }));
 const TEMA_QUIZ = { b:"📖 Bíblia", f:"⚽ Futebol", g:"🧠 Conhecimentos gerais" };
 
 /* ---------- Quiz: uma rodada de 10 perguntas por semana, ranking da temporada ---------- */
@@ -3155,7 +3265,7 @@ const rotuloSemana = sem => { const [a,m,d] = sem.split("-").map(Number); const 
 
 // nada sobre o Flamengo no quiz (pedido do organizador)
 const foraDoQuiz = q => /flamengo/i.test([q.p, ...(q.o || []), q.r || ""].join(" "));
-const todasPerguntas = () => [...QUIZ_BANCO, ...QUIZ_FUT_NOVAS, ...QUIZ_GERAIS,
+const todasPerguntas = () => [...QUIZ_BANCO, ...QUIZ_FUT_NOVAS, ...QUIZ_GERAIS, ...QUIZ_EXTRA,
   ...estado.quizPerguntas.filter(q => q && q.p && Array.isArray(q.o) && q.o.length === 4)
     .map(q => ({ ...q, t: ["f","g"].includes(q.t) ? q.t : "b" }))
     .sort((a,b) => (a.em||0) - (b.em||0))].filter(q => !foraDoQuiz(q));
@@ -3163,7 +3273,41 @@ const perguntaDe = id => todasPerguntas().find(q => q.id === id);
 
 // as 10 da semana: o banco fixo é embaralhado uma vez por temporada e cada semana pega a sua fatia;
 // as perguntas cadastradas pelo admin entram no fim da fila
+// perguntas que já saíram em temporadas anteriores (guardadas ao abrir a temporada nova; se faltar, tira das rodadas)
+function perguntasJaUsadas(){
+  if (Array.isArray(estado.config.quizUsadas)) return new Set(estado.config.quizUsadas);
+  return new Set(estado.quizRodadas.filter(r => semanaDaRodada(r) < quizInicio()).flatMap(r => r.perguntas || []));
+}
+// todas as perguntas da temporada atual até agora (sorteadas para cada semana + as que alguém jogou)
+function perguntasDaTemporadaAtual(){
+  const ids = new Set(estado.quizRodadas.filter(r => naTemporada(semanaDaRodada(r))).flatMap(r => r.perguntas || []));
+  if (quizInicio() <= QUIZ_1A_RODADA) return ids;      // 1ª temporada: vale só o que foi jogado de verdade
+  const [a,m,d] = quizInicio().split("-").map(Number), ultima = quizFim() || semanaQuiz();
+  for (let k = 0; k < 120; k++) { const w = semanaQuiz(new Date(a, m-1, d + 7*k)); if (w > ultima) break; perguntasDaSemana(w).forEach(id => ids.add(id)); }
+  return ids;
+}
+// da 2ª temporada em diante: fila própria da temporada, sem nada das anteriores, uma fatia por rodada
+function perguntasDaTemporada(sem){
+  const usadas = perguntasJaUsadas();
+  const resets = Object.entries(estado.config.quizResets || {})
+    .filter(([w]) => naTemporada(w) && w <= sem).reduce((t,[,n]) => t + (Number(n)||0), 0);
+  const n = numeroRodada(sem) - 1 + resets, escolhidas = [];
+  ["b","f","g"].forEach(t => {
+    const fixas = embaralharCom(todasPerguntas().filter(q => q.banco && q.t === t && !usadas.has(q.id)), "temp:" + nomeTemporada() + t);
+    const extras = todasPerguntas().filter(q => !q.banco && q.t === t && !usadas.has(q.id));
+    const fila = [...fixas, ...extras];
+    for (let k = 0; k < QUIZ_QTD[t] && k < fila.length; k++) escolhidas.push(fila[(n*QUIZ_QTD[t] + k) % fila.length].id);
+  });
+  return embaralharCom(escolhidas, sem);
+}
+// quantas perguntas inéditas cada tema tem para a temporada atual
+function ineditasPorTema(){
+  const usadas = perguntasJaUsadas();
+  return Object.fromEntries(["b","f","g"].map(t => [t, todasPerguntas().filter(q => q.t === t && !usadas.has(q.id)).length]));
+}
+
 function perguntasDaSemana(sem){
+  if (quizInicio() > QUIZ_1A_RODADA && sem >= quizInicio()) return perguntasDaTemporada(sem);
   const temp = temporadaDe(sem);
   const [a,m,d] = sem.split("-").map(Number);
   // cada rodada resetada pelo admin pula um bloco de perguntas: a rodada nova (e as seguintes) não repetem nada
@@ -3523,7 +3667,10 @@ function formNovaTemporada(){
       fimAtual = `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,"0")}-${String(f.getDate()).padStart(2,"0")}`; }
     const atual = { nome: nomeTemporada(), inicio: quizInicio(), fim: fimAtual };
     const hist = (estado.config.quizTemporadas || []).filter(t => semanaDeData(t.inicio) !== atual.inicio);
-    await gravarConfig({ quizTemp: nova, quizTemporadas: [...hist, atual] });
+    // nenhuma pergunta desta temporada (nem das anteriores) volta nas próximas
+    const antesDaNova = estado.quizRodadas.filter(r => semanaDaRodada(r) < semanaDeData(nova.inicio)).flatMap(r => r.perguntas || []);
+    const usadas = [...new Set([...(estado.config.quizUsadas || []), ...perguntasJaUsadas(), ...perguntasDaTemporadaAtual(), ...antesDaNova])];
+    await gravarConfig({ quizTemp: nova, quizTemporadas: [...hist, atual], quizUsadas: usadas });
     fecharModal(); desenhar(); avisar(`Temporada ${nova.nome} aberta! A ${atual.nome} já está no Hall da Fama.`);
   };
 }
@@ -3533,6 +3680,10 @@ function cartaoTemporadaAdmin(){
   return `<div class="cartao"><div class="titulo">🔒 Temporada do quiz</div>
     <div class="sub" style="margin-bottom:10px">Agora: <b>${escapar(nomeTemporada())}</b>, desde ${dataCurta(quizInicio())}
       ${quizFim() ? ` até ${dataCurta(fimDaSemana(quizFim()))} (${plural(totalRodadasQuiz(),"rodada","rodadas")})` : " · sem data para acabar"}${quizEncerrado() ? " · <b>encerrada</b>" : ""}.</div>
+    ${quizInicio() > QUIZ_1A_RODADA ? (() => { const ined = ineditasPorTema(), rod = totalRodadasQuiz();
+      const falta = rod ? ["b","f","g"].filter(t => ined[t] < rod * QUIZ_QTD[t]) : [];
+      return `<div class="sub" style="margin-bottom:10px">Perguntas inéditas (que não saíram em temporadas anteriores): ${ined.b} de Bíblia · ${ined.f} de futebol · ${ined.g} de conhecimentos gerais.
+        ${falta.length ? `<br><b style="color:var(--deve)">Para ${rod} rodadas sem repetir, faltam: ${falta.map(t => `${rod*QUIZ_QTD[t] - ined[t]} de ${TEMA_QUIZ[t].split(" ").slice(1).join(" ").toLowerCase()}`).join(", ")}.</b> Cadastre mais em Perguntas do quiz.` : rod ? `<br>Dá para as ${rod} rodadas sem repetir nenhuma.` : ""}</div>`; })() : ""}
     <button class="${quizEncerrado() ? "btn-main" : "btn-sec"}" style="width:100%;margin-bottom:12px" data-acao="quiz-nova-temporada">🆕 Abrir a próxima temporada</button>
     <details ${quizEncerrado() ? "" : "open"}><summary class="sub" style="cursor:pointer;margin-bottom:8px">Ajustar a temporada atual</summary>
     ${camposTemporada("qt_", { nome: t.nome || nomeTemporada(), inicio: t.inicio || quizInicio(), fim: t.fim || "", rodadas: t.rodadas || null })}
