@@ -751,7 +751,7 @@ const firebaseConfig = {
 };
 
 const CONECTADO = firebaseConfig.apiKey !== "COLE_AQUI";
-const VERSAO = "2026-12-20b";
+const VERSAO = "2026-12-21a";
 
 /* ---------- estado ---------- */
 const estado = {
@@ -3030,12 +3030,12 @@ const QUIZ_FUT_NOVAS = [
   ["f",2,"Quem fez o gol do título do Flamengo na final da Libertadores de 2025?",["Danilo","Arrascaeta","Bruno Henrique","Pedro"],"De cabeça, no Monumental de Lima"],
   ["f",2,"Com a Libertadores de 2025, quantas o Flamengo tem?",["4","3","5","2"],"1981, 2019, 2022 e 2025"],
   ["f",3,"Qual foi o primeiro clube brasileiro tetracampeão da Libertadores?",["Flamengo","Palmeiras","São Paulo","Santos"],"Em 2025"],
-  ["f",2,"Quem venceu a Libertadores de 2024?",["Botafogo","Atlético-MG","Flamengo","River Plate"],"3 a 1 no Atlético-MG, em Buenos Aires"],
-  ["f",2,"Quem foi o campeão brasileiro de 2024?",["Botafogo","Palmeiras","Flamengo","Fortaleza"],"No mesmo ano da Libertadores"],
-  ["f",2,"Quem venceu a Libertadores de 2023?",["Fluminense","Boca Juniors","Palmeiras","Flamengo"],"2 a 1 no Boca, no Maracanã"],
+  ["f",2,"Quem venceu a Libertadores de 2024?",["Botafogo","Atlético-MG","São Paulo","River Plate"],"3 a 1 no Atlético-MG, em Buenos Aires"],
+  ["f",2,"Quem foi o campeão brasileiro de 2024?",["Botafogo","Palmeiras","Internacional","Fortaleza"],"No mesmo ano da Libertadores"],
+  ["f",2,"Quem venceu a Libertadores de 2023?",["Fluminense","Boca Juniors","Palmeiras","Internacional"],"2 a 1 no Boca, no Maracanã"],
   ["f",3,"Quem foi campeão da Copa do Brasil de 2024?",["Flamengo","Atlético-MG","Corinthians","São Paulo"],"Venceu o Atlético-MG na final"],
   ["f",2,"Qual clube brasileiro foi campeão do mundo da FIFA em 2012?",["Corinthians","São Paulo","Internacional","Santos"],"1 a 0 no Chelsea, gol de Guerrero"],
-  ["f",2,"Qual clube é o maior campeão do Campeonato Brasileiro?",["Palmeiras","Flamengo","Santos","Corinthians"],"Mais títulos da Série A"],
+  ["f",2,"Qual clube é o maior campeão do Campeonato Brasileiro?",["Palmeiras","São Paulo","Santos","Corinthians"],"Mais títulos da Série A"],
   ["f",1,"Qual é o maior estádio do Brasil?",["Maracanã","Mineirão","Morumbi","Mané Garrincha"],"No Rio de Janeiro"],
   ["f",1,"Qual time é conhecido como \"Timão\"?",["Corinthians","Palmeiras","Vasco","Grêmio"],"O Sport Club Corinthians Paulista"],
   ["f",1,"Qual é o apelido do Palmeiras?",["Verdão","Peixe","Tricolor","Galo"],"Por causa da camisa verde"],
@@ -3047,7 +3047,7 @@ const QUIZ_FUT_NOVAS = [
   ["f",2,"Quem ganhou a Bola de Ouro de 2024?",["Rodri","Vinícius Júnior","Bellingham","Haaland"],"Volante da Espanha e do Manchester City"],
   ["f",2,"Quem ganhou a Bola de Ouro de 2025?",["Ousmane Dembélé","Lamine Yamal","Mbappé","Raphinha"],"Campeão da Champions com o PSG"],
   ["f",2,"Quem foi campeão da Champions League 2024/25?",["PSG","Inter de Milão","Real Madrid","Barcelona"],"5 a 0 na Inter, em Munique"],
-  ["f",2,"Quem venceu o Mundial de Clubes da FIFA de 2025, nos EUA?",["Chelsea","PSG","Real Madrid","Flamengo"],"3 a 0 no PSG na final"],
+  ["f",2,"Quem venceu o Mundial de Clubes da FIFA de 2025, nos EUA?",["Chelsea","PSG","Real Madrid","Bayern de Munique"],"3 a 0 no PSG na final"],
   ["f",2,"Quantos clubes disputaram o novo Mundial de Clubes de 2025?",["32","24","16","48"],"Nos Estados Unidos"],
   ["f",2,"Qual seleção venceu a Copa América de 2024?",["Argentina","Colômbia","Uruguai","Brasil"],"1 a 0 na Colômbia, na prorrogação"],
   ["f",2,"Qual seleção venceu a Eurocopa de 2024?",["Espanha","Inglaterra","França","Alemanha"],"2 a 1 na Inglaterra, em Berlim"],
@@ -3153,10 +3153,12 @@ const temporadaDe = semana => semana.slice(0,4);
 const rotuloSemana = sem => { const [a,m,d] = sem.split("-").map(Number); const fim = new Date(a, m-1, d+6);
   return `${String(d).padStart(2,"0")}/${String(m).padStart(2,"0")} a ${String(fim.getDate()).padStart(2,"0")}/${String(fim.getMonth()+1).padStart(2,"0")}`; };
 
+// nada sobre o Flamengo no quiz (pedido do organizador)
+const foraDoQuiz = q => /flamengo/i.test([q.p, ...(q.o || []), q.r || ""].join(" "));
 const todasPerguntas = () => [...QUIZ_BANCO, ...QUIZ_FUT_NOVAS, ...QUIZ_GERAIS,
   ...estado.quizPerguntas.filter(q => q && q.p && Array.isArray(q.o) && q.o.length === 4)
     .map(q => ({ ...q, t: ["f","g"].includes(q.t) ? q.t : "b" }))
-    .sort((a,b) => (a.em||0) - (b.em||0))];
+    .sort((a,b) => (a.em||0) - (b.em||0))].filter(q => !foraDoQuiz(q));
 const perguntaDe = id => todasPerguntas().find(q => q.id === id);
 
 // as 10 da semana: o banco fixo é embaralhado uma vez por temporada e cada semana pega a sua fatia;
